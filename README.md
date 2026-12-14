@@ -1,3 +1,5 @@
+<img src="docs/icon.png" width="96" alt="NoteBook icon: a spiral-bound page with three lines and a green cursor">
+
 # NoteBook
 
 A tiny plain-text notebook for Windows. Every page is a `.txt` file in

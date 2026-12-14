@@ -18,16 +18,17 @@ import (
 )
 
 type palette struct {
-	bg, edge, line, cursor color.RGBA
+	bg, edge, line, cursor, ring color.RGBA
 }
 
 var (
-	// the app: a dark page with beige lines and a green cursor
+	// the app: a spiral-bound dark page with beige lines and a green cursor
 	appIcon = palette{
 		bg:     color.RGBA{0x1d, 0x1c, 0x1a, 255},
 		edge:   color.RGBA{0x1d, 0x1c, 0x1a, 255},
 		line:   color.RGBA{0xd6, 0xcb, 0xb3, 255},
 		cursor: color.RGBA{0x5d, 0xff, 0x8a, 255},
+		ring:   color.RGBA{0x8a, 0x81, 0x70, 255},
 	}
 	// .txt files: the same drawing on warm paper, with a thin edge so it
 	// stands out on Explorer's white background
@@ -36,6 +37,7 @@ var (
 		edge:   color.RGBA{0xc9, 0xc1, 0xae, 255},
 		line:   color.RGBA{0x4a, 0x46, 0x3e, 255},
 		cursor: color.RGBA{0x1f, 0xa8, 0x52, 255},
+		ring:   color.RGBA{0x9a, 0x96, 0x8c, 255},
 	}
 )
 
@@ -121,12 +123,17 @@ func drawIcon(n int, p palette) *image.RGBA {
 				c = p.bg
 			}
 			switch {
-			case inCapsule(px, py, 60, 84, 196, 18),
-				inCapsule(px, py, 60, 128, 166, 18),
-				inCapsule(px, py, 60, 172, 118, 18):
+			case inCapsule(px, py, 84, 84, 204, 18), // text lines
+				inCapsule(px, py, 84, 128, 176, 18),
+				inCapsule(px, py, 84, 172, 128, 18):
 				c = p.line
-			case px >= 140 && px <= 160 && py >= 150 && py <= 194:
+			case px >= 148 && px <= 168 && py >= 150 && py <= 194: // cursor
 				c = p.cursor
+			case inCapsule(px, py, 23, 68, 61, 10), // spiral binding
+				inCapsule(px, py, 23, 108, 61, 10),
+				inCapsule(px, py, 23, 148, 61, 10),
+				inCapsule(px, py, 23, 188, 61, 10):
+				c = p.ring
 			}
 			img.SetRGBA(x, y, c)
 		}
