@@ -24,7 +24,7 @@ const maxEditable = 10 << 20 // files above 10 MB open read-only
 // ---------- locations ----------
 
 func notebookDir() string {
-	if d := os.Getenv("NOTEPAD_HOME"); d != "" { // used for testing
+	if d := os.Getenv("NOTEBOOK_HOME"); d != "" { // used for testing
 		return d
 	}
 	docs := knownFolder(folderDocuments)
@@ -32,23 +32,26 @@ func notebookDir() string {
 		home, _ := os.UserHomeDir()
 		docs = filepath.Join(home, "Documents")
 	}
-	return filepath.Join(docs, "NotePad")
+	return filepath.Join(docs, "NoteBook")
 }
 
 func settingsPath() string {
-	if d := os.Getenv("NOTEPAD_HOME"); d != "" {
+	if d := os.Getenv("NOTEBOOK_HOME"); d != "" {
 		return filepath.Join(d, ".settings")
 	}
 	dir, err := os.UserConfigDir()
 	if err != nil {
 		return filepath.Join(notebookDir(), ".settings")
 	}
-	return filepath.Join(dir, "NotePad", "settings.ini")
+	return filepath.Join(dir, "NoteBook", "settings.ini")
 }
 
 // ensureNotebook creates the notebook folder and checks that a file can be
 // written in it (Controlled folder access can block both).
 func ensureNotebook() error {
+	if err := moveLegacyNotebook(); err != nil { // Documents\NotePad → Documents\NoteBook
+		return err
+	}
 	dir := notebookDir()
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		return err
@@ -377,6 +380,9 @@ type settings struct {
 func loadSettings() settings {
 	s := settings{W: 760, H: 560, X: -1, Y: -1}
 	data, err := os.ReadFile(settingsPath())
+	if err != nil && legacySettingsPath() != "" {
+		data, err = os.ReadFile(legacySettingsPath()) // from when the app was NotePad
+	}
 	if err != nil {
 		return s
 	}
@@ -430,7 +436,7 @@ func (s settings) save() {
 }
 
 const welcomeText = `This is your notebook. Every page is a plain .txt file in
-Documents\NotePad, named by its date and title.
+Documents\NoteBook, named by its date and title.
 
 Pages save themselves while you type. There is no save button.
 

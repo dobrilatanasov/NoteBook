@@ -13,12 +13,12 @@ import (
 const version = "1.0"
 
 const (
-	classMain = "NotePadWindow"
-	classList = "NotePadList"
-	classRain = "NotePadRain"
+	classMain = "NoteBookWindow"
+	classList = "NoteBookList"
+	classRain = "NoteBookRain"
 )
 
-var classIPC = "NotePadIPC_1"
+var classIPC = "NoteBookIPC_1"
 
 type appState struct {
 	hinst      uintptr
@@ -56,7 +56,7 @@ func main() {
 
 	// Already running? Hand the files to that copy and leave.
 	// A test copy with its own notebook folder never joins the real one.
-	if os.Getenv("NOTEPAD_HOME") != "" {
+	if os.Getenv("NOTEBOOK_HOME") != "" {
 		classIPC += "_test"
 	}
 	if h := call(pFindWindowExW, HWND_MESSAGE, 0, uintptr(unsafe.Pointer(u16(classIPC))), 0); h != 0 {
@@ -69,7 +69,7 @@ func main() {
 
 	call(pSetProcessDpiAwarenessContext, ^uintptr(3)) // per-monitor v2 (also set in the manifest)
 	if err := msftedit.Load(); err != nil {
-		messageBox(0, "This version of Windows has no rich edit control (msftedit.dll).", "NotePad", MB_OK|MB_ICONWARNING)
+		messageBox(0, "This version of Windows has no rich edit control (msftedit.dll).", "NoteBook", MB_OK|MB_ICONWARNING)
 		return
 	}
 	icc := [2]uint32{8, 0x4 | 0x1} // ICC_BAR_CLASSES (tooltips)
@@ -89,7 +89,7 @@ func main() {
 	registerClasses()
 	app.ipc = call(pCreateWindowExW, 0, uintptr(unsafe.Pointer(u16(classIPC))), 0, 0, 0, 0, 0, 0, HWND_MESSAGE, 0, app.hinst, 0)
 
-	last := app.set.Last
+	last := fixLegacyPath(app.set.Last) // a page from Documents\NotePad
 	if _, err := os.Stat(last); last == "" || err != nil {
 		last = ""
 	}

@@ -78,7 +78,7 @@ func newWindow(x, y, wd, ht int32) *pageWin {
 	w := &pageWin{hover: -1, rowHover: -1, sel: 0, eol: "\r\n"}
 	creating = w
 	h := call(pCreateWindowExW, WS_EX_ACCEPTFILES,
-		uintptr(unsafe.Pointer(u16(classMain))), uintptr(unsafe.Pointer(u16("NotePad"))),
+		uintptr(unsafe.Pointer(u16(classMain))), uintptr(unsafe.Pointer(u16("NoteBook"))),
 		WS_OVERLAPPEDWINDOW|WS_CLIPCHILDREN,
 		uintptr(x), uintptr(y), uintptr(wd), uintptr(ht), 0, 0, app.hinst, 0)
 	creating = nil
@@ -337,7 +337,7 @@ func (w *pageWin) buttonAt(x, y int32) int {
 
 func (w *pageWin) setStatus(s string) {
 	w.status = s
-	setText(w.hwnd, "NotePad · "+s)
+	setText(w.hwnd, "NoteBook · "+s)
 }
 
 func (w *pageWin) flash(s string) {
@@ -416,7 +416,7 @@ func (w *pageWin) resetPage() {
 func (w *pageWin) open(path string) bool {
 	ft, err := readText(path)
 	if err != nil {
-		messageBox(w.hwnd, "Can't open "+path+".\n\n"+err.Error(), "NotePad", MB_OK|MB_ICONWARNING)
+		messageBox(w.hwnd, "Can't open "+path+".\n\n"+err.Error(), "NoteBook", MB_OK|MB_ICONWARNING)
 		return false
 	}
 	w.save()
@@ -702,7 +702,7 @@ func (w *pageWin) close() {
 		if messageBox(w.hwnd, "This page couldn't be saved:\n"+w.saveErr.Error()+
 			"\n\nClose it anyway and lose what's on it?\n\n"+
 			"Choose No to keep the window open. Ctrl+Shift+C copies the whole page.",
-			"NotePad", MB_YESNO|MB_ICONWARNING|MB_DEFBUTTON2) != IDYES {
+			"NoteBook", MB_YESNO|MB_ICONWARNING|MB_DEFBUTTON2) != IDYES {
 			return
 		}
 	}

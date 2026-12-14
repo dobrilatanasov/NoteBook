@@ -1,7 +1,7 @@
 package main
 
 // Windows Security's "Controlled folder access" stops unknown apps from
-// writing into Documents. When that blocks the notebook folder, NotePad
+// writing into Documents. When that blocks the notebook folder, NoteBook
 // offers to add its own .exe to the allowed apps. Windows asks for
 // administrator permission (UAC) first; nothing changes without that yes.
 
@@ -41,11 +41,11 @@ type SHELLEXECUTEINFOW struct {
 // program to allow (the installed copy when called from the installer).
 // It returns nil once pages can be saved.
 func unblockNotebook(owner uintptr, exe string, cause error) error {
-	answer := messageBox(owner, "Windows is blocking NotePad from saving pages in\n"+notebookDir()+"\n\n"+
+	answer := messageBox(owner, "Windows is blocking NoteBook from saving pages in\n"+notebookDir()+"\n\n"+
 		"This is Windows Security's Controlled folder access (ransomware protection). "+
-		"It stays on; NotePad only adds itself to the apps allowed to write there.\n\n"+
-		"Allow NotePad now? Windows will ask for administrator permission.",
-		"NotePad", MB_YESNO|MB_ICONQUESTION)
+		"It stays on; NoteBook only adds itself to the apps allowed to write there.\n\n"+
+		"Allow NoteBook now? Windows will ask for administrator permission.",
+		"NoteBook", MB_YESNO|MB_ICONQUESTION)
 	if answer != IDYES {
 		return cause
 	}
@@ -60,11 +60,11 @@ func unblockNotebook(owner uintptr, exe string, cause error) error {
 	// refused): open Windows Security and say what to click.
 	call(pShellExecuteW, owner, uintptr(unsafe.Pointer(u16("open"))),
 		uintptr(unsafe.Pointer(u16("windowsdefender://ransomwareprotection"))), 0, 0, SW_SHOW)
-	messageBox(owner, "NotePad couldn't add itself. You can allow it in Windows Security:\n\n"+
+	messageBox(owner, "NoteBook couldn't add itself. You can allow it in Windows Security:\n\n"+
 		"Manage ransomware protection → Allow an app through Controlled folder access → "+
 		"Add an allowed app → Browse all apps, and choose:\n\n"+exe+
 		"\n\nUntil then pages aren't saved. Keep a window open, or copy the text with Ctrl+Shift+C.",
-		"NotePad", MB_OK|MB_ICONWARNING)
+		"NoteBook", MB_OK|MB_ICONWARNING)
 	return cause
 }
 

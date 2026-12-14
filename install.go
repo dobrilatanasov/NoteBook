@@ -18,22 +18,22 @@ var (
 
 const (
 	hkcu         = 0x80000001
-	keyUninstall = `Software\Microsoft\Windows\CurrentVersion\Uninstall\NotePad`
-	keyProgID    = `Software\Classes\NotePad.Page`
+	keyUninstall = `Software\Microsoft\Windows\CurrentVersion\Uninstall\NoteBook`
+	keyProgID    = `Software\Classes\NoteBook.Page`
 	keyOpenWith  = `Software\Classes\.txt\OpenWithProgids`
 )
 
 func installDir() string {
-	return filepath.Join(os.Getenv("LOCALAPPDATA"), "Programs", "NotePad")
+	return filepath.Join(os.Getenv("LOCALAPPDATA"), "Programs", "NoteBook")
 }
 
-func installedExe() string { return filepath.Join(installDir(), "NotePad.exe") }
+func installedExe() string { return filepath.Join(installDir(), "NoteBook.exe") }
 
 // offerInstall returns true when this process should exit because the
 // installed copy has been started instead.
 func offerInstall(args []string) bool {
 	exe, err := os.Executable()
-	if err != nil || samePath(exe, installedExe()) || os.Getenv("NOTEPAD_HOME") != "" {
+	if err != nil || samePath(exe, installedExe()) || os.Getenv("NOTEBOOK_HOME") != "" {
 		return false
 	}
 	set := loadSettings()
@@ -42,8 +42,15 @@ func offerInstall(args []string) bool {
 		if mine == nil || (mine.Size() == inst.Size() && !mine.ModTime().After(inst.ModTime())) {
 			return false
 		}
-		if messageBox(0, "A different version of NotePad is installed on this PC.\n\nUpdate it to this version?",
-			"NotePad", MB_YESNO|MB_ICONQUESTION) != IDYES {
+		if messageBox(0, "A different version of NoteBook is installed on this PC.\n\nUpdate it to this version?",
+			"NoteBook", MB_YESNO|MB_ICONQUESTION) != IDYES {
+			return false
+		}
+	} else if legacyInstalled() {
+		if messageBox(0, "NotePad is now called NoteBook.\n\n"+
+			"Replace the installed NotePad with NoteBook? Your pages move from Documents\\NotePad "+
+			"to Documents\\NoteBook, and your pins and settings come along.",
+			"NoteBook", MB_YESNO|MB_ICONQUESTION) != IDYES {
 			return false
 		}
 	} else {
@@ -52,10 +59,10 @@ func offerInstall(args []string) bool {
 		}
 		set.Asked = true
 		set.save()
-		if messageBox(0, "Install NotePad on this PC?\n\n"+
-			"It adds NotePad to the Start menu and the desktop, and to the \"Open with\" list for .txt files. "+
-			"Your pages are kept in Documents\\NotePad.\n\nChoose No to just run it from here.",
-			"NotePad", MB_YESNO|MB_ICONQUESTION) != IDYES {
+		if messageBox(0, "Install NoteBook on this PC?\n\n"+
+			"It adds NoteBook to the Start menu and the desktop, and to the \"Open with\" list for .txt files. "+
+			"Your pages are kept in Documents\\NoteBook.\n\nChoose No to just run it from here.",
+			"NoteBook", MB_YESNO|MB_ICONQUESTION) != IDYES {
 			return false
 		}
 	}
@@ -79,20 +86,25 @@ func install(quiet bool) bool {
 			err = os.WriteFile(target, data, 0o755)
 		}
 		if err != nil {
-			messageBox(0, "Couldn't install NotePad. If it's running, close it and try again.\n\n"+err.Error(), "NotePad", MB_OK|MB_ICONWARNING)
+			messageBox(0, "Couldn't install NoteBook. If it's running, close it and try again.\n\n"+err.Error(), "NoteBook", MB_OK|MB_ICONWARNING)
 			return false
 		}
 	}
 
 	call(pCoInitializeEx, 0, 2)
-	shortcut(filepath.Join(knownFolder(folderPrograms), "NotePad.lnk"), target)
-	shortcut(filepath.Join(knownFolder(folderDesktop), "NotePad.lnk"), target)
+	if legacyInstalled() {
+		set := loadSettings() // still read from the old place
+		set.save()            // now written to the new one
+		removeLegacyInstall()
+	}
+	shortcut(filepath.Join(knownFolder(folderPrograms), "NoteBook.lnk"), target)
+	shortcut(filepath.Join(knownFolder(folderDesktop), "NoteBook.lnk"), target)
 
 	q := `"` + target + `"`
-	regString(keyUninstall, "DisplayName", "NotePad")
+	regString(keyUninstall, "DisplayName", "NoteBook")
 	regString(keyUninstall, "DisplayIcon", target+",0")
 	regString(keyUninstall, "DisplayVersion", version)
-	regString(keyUninstall, "Publisher", "NotePad")
+	regString(keyUninstall, "Publisher", "NoteBook")
 	regString(keyUninstall, "InstallLocation", installDir())
 	regString(keyUninstall, "UninstallString", q+" /uninstall")
 	regDword(keyUninstall, "NoModify", 1)
@@ -100,43 +112,43 @@ func install(quiet bool) bool {
 
 	regString(keyProgID, "", "Text page")
 	regString(keyProgID+`\DefaultIcon`, "", target+",-2") // the light page icon
-	regString(keyProgID+`\shell\open`, "FriendlyAppName", "NotePad")
+	regString(keyProgID+`\shell\open`, "FriendlyAppName", "NoteBook")
 	regString(keyProgID+`\shell\open\command`, "", q+` "%1"`)
-	regString(keyOpenWith, "NotePad.Page", "")
+	regString(keyOpenWith, "NoteBook.Page", "")
 	call(pSHChangeNotify, 0x08000000, 0, 0, 0) // SHCNE_ASSOCCHANGED
 
 	// The notebook folder is checked by the installed copy when it starts:
 	// Controlled folder access judges each .exe by its path, so a check
 	// from this (not yet allowed) copy would ask needlessly.
 	if !quiet {
-		messageBox(0, "NotePad is installed.\n\n"+
-			"To open .txt files in NotePad with a double-click: right-click any .txt file, "+
-			"choose Open with → Choose another app → NotePad, and tick Always.",
-			"NotePad", MB_OK|MB_ICONINFO)
+		messageBox(0, "NoteBook is installed.\n\n"+
+			"To open .txt files in NoteBook with a double-click: right-click any .txt file, "+
+			"choose Open with → Choose another app → NoteBook, and tick Always.",
+			"NoteBook", MB_OK|MB_ICONINFO)
 	}
 	return true
 }
 
 func uninstall() {
-	if messageBox(0, "Remove NotePad from this PC?\n\nYour pages in Documents\\NotePad are kept.",
-		"NotePad", MB_YESNO|MB_ICONQUESTION) != IDYES {
+	if messageBox(0, "Remove NoteBook from this PC?\n\nYour pages in Documents\\NoteBook are kept.",
+		"NoteBook", MB_YESNO|MB_ICONQUESTION) != IDYES {
 		return
 	}
-	os.Remove(filepath.Join(knownFolder(folderPrograms), "NotePad.lnk"))
-	os.Remove(filepath.Join(knownFolder(folderDesktop), "NotePad.lnk"))
+	os.Remove(filepath.Join(knownFolder(folderPrograms), "NoteBook.lnk"))
+	os.Remove(filepath.Join(knownFolder(folderDesktop), "NoteBook.lnk"))
 	call(pRegDeleteTreeW, hkcu, uintptr(unsafe.Pointer(u16(keyUninstall))))
 	call(pRegDeleteTreeW, hkcu, uintptr(unsafe.Pointer(u16(keyProgID))))
-	call(pRegDeleteKeyValueW, hkcu, uintptr(unsafe.Pointer(u16(keyOpenWith))), uintptr(unsafe.Pointer(u16("NotePad.Page"))))
+	call(pRegDeleteKeyValueW, hkcu, uintptr(unsafe.Pointer(u16(keyOpenWith))), uintptr(unsafe.Pointer(u16("NoteBook.Page"))))
 	call(pSHChangeNotify, 0x08000000, 0, 0, 0)
 	if dir, err := os.UserConfigDir(); err == nil {
-		os.RemoveAll(filepath.Join(dir, "NotePad"))
+		os.RemoveAll(filepath.Join(dir, "NoteBook"))
 	}
 	// The running .exe can't delete itself, so a hidden command removes
 	// the program folder two seconds after this process ends.
 	cmd := exec.Command("cmd.exe", "/c", `ping -n 3 127.0.0.1 >nul & rmdir /s /q "`+installDir()+`"`)
 	cmd.SysProcAttr = &syscall.SysProcAttr{HideWindow: true, CreationFlags: 0x08000000}
 	cmd.Start()
-	messageBox(0, "NotePad has been removed.", "NotePad", MB_OK|MB_ICONINFO)
+	messageBox(0, "NoteBook has been removed.", "NoteBook", MB_OK|MB_ICONINFO)
 }
 
 func regKey(path string) uintptr {

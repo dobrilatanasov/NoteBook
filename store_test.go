@@ -74,7 +74,7 @@ func TestNames(t *testing.T) {
 
 func TestPinnedFirst(t *testing.T) {
 	dir := t.TempDir()
-	t.Setenv("NOTEPAD_HOME", dir)
+	t.Setenv("NOTEBOOK_HOME", dir)
 	for _, n := range []string{"2026-12-01 Old.txt", "2026-12-10 New.txt", "2026-11-01 Pinned.txt", "notes.md"} {
 		os.WriteFile(filepath.Join(dir, n), []byte("x"), 0o644)
 	}
@@ -97,7 +97,7 @@ func TestPinnedFirst(t *testing.T) {
 
 func TestSettingsRoundTripAndBOM(t *testing.T) {
 	dir := t.TempDir()
-	t.Setenv("NOTEPAD_HOME", dir)
+	t.Setenv("NOTEBOOK_HOME", dir)
 	s := loadSettings()
 	s.Theme, s.Welcomed, s.Asked = 2, true, true
 	s.save()
@@ -114,11 +114,39 @@ func TestSettingsRoundTripAndBOM(t *testing.T) {
 func TestEnsureNotebookReportsBlockedFolder(t *testing.T) {
 	file := filepath.Join(t.TempDir(), "afile")
 	os.WriteFile(file, nil, 0o644)
-	t.Setenv("NOTEPAD_HOME", filepath.Join(file, "nb")) // can't be created
+	t.Setenv("NOTEBOOK_HOME", filepath.Join(file, "nb")) // can't be created
 	if ensureNotebook() == nil {
 		t.Fatal("expected an error")
 	}
-	t.Setenv("NOTEPAD_HOME", t.TempDir())
+	t.Setenv("NOTEBOOK_HOME", t.TempDir())
+	if err := ensureNotebook(); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestLegacyNotebookMovesOver(t *testing.T) {
+	root := t.TempDir()
+	old, cur := filepath.Join(root, "NotePad"), filepath.Join(root, "NoteBook")
+	os.MkdirAll(old, 0o755)
+	page := filepath.Join(old, "2026-12-11 Meeting notes.txt")
+	os.WriteFile(page, []byte("hi"), 0o644)
+	os.WriteFile(filepath.Join(old, ".pins"), []byte("2026-12-11 meeting notes.txt\r\n"), 0o644)
+	t.Setenv("NOTEBOOK_HOME", cur)
+	t.Setenv("NOTEBOOK_LEGACY_DIR", old)
+
+	if err := ensureNotebook(); err != nil {
+		t.Fatal(err)
+	}
+	if exists(old) || !exists(filepath.Join(cur, "2026-12-11 Meeting notes.txt")) {
+		t.Fatal("folder was not moved")
+	}
+	if got := listPages(); len(got) != 1 || !got[0].pinned {
+		t.Fatalf("pages after move: %+v", got)
+	}
+	if got := fixLegacyPath(page); got != filepath.Join(cur, "2026-12-11 Meeting notes.txt") {
+		t.Errorf("fixLegacyPath: %q", got)
+	}
+	// a second start changes nothing
 	if err := ensureNotebook(); err != nil {
 		t.Fatal(err)
 	}

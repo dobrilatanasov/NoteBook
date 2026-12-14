@@ -53,7 +53,7 @@ func main() {
 			png.Encode(&b, shrink(big, s))
 			icons = append(icons, b.Bytes())
 		}
-		name := []string{"NotePad", "NotePad-file"}[g]
+		name := []string{"NoteBook", "NoteBook-file"}[g]
 		must(os.WriteFile("build/"+name+".ico", icoFile(icons), 0o644))
 		var prev bytes.Buffer
 		png.Encode(&prev, shrink(big, 256))
@@ -286,8 +286,8 @@ func coff(res []resource) []byte {
 
 const manifest = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <assembly xmlns="urn:schemas-microsoft-com:asm.v1" manifestVersion="1.0">
-  <assemblyIdentity type="win32" name="NotePad" version="1.0.0.0" processorArchitecture="amd64"/>
-  <description>NotePad</description>
+  <assemblyIdentity type="win32" name="NoteBook" version="1.0.0.0" processorArchitecture="amd64"/>
+  <description>NoteBook</description>
   <dependency>
     <dependentAssembly>
       <assemblyIdentity type="win32" name="Microsoft.Windows.Common-Controls" version="6.0.0.0" processorArchitecture="*" publicKeyToken="6595b64144ccf1df" language="*"/>
